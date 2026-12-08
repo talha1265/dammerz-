@@ -114,13 +114,20 @@ function DashboardContent() {
 
         const savedUser = localStorage.getItem("dammerz_current_user");
         if (savedUser) {
-          setCurrentUser(JSON.parse(savedUser));
+          try {
+            const parsedUser = JSON.parse(savedUser);
+            if (parsedUser && parsedUser.username) {
+              setCurrentUser(parsedUser);
+            }
+          } catch {
+            localStorage.removeItem("dammerz_current_user");
+          }
         }
 
         // Hydrate multi-device state from Neon PostgreSQL & verify HTTP-only session cookie
         const [dbRes, sessionRes] = await Promise.allSettled([
           fetch("/api/crm/state?workspace=default", { cache: "no-store" }),
-          fetch("/api/auth/session", { cache: "no-store" }),
+          fetch("/api/auth/session", { cache: "no-store", credentials: "include" }),
         ]);
 
         if (!cancelled && dbRes.status === "fulfilled" && dbRes.value.ok) {
@@ -186,6 +193,7 @@ function DashboardContent() {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify({
           username: loginUsername.trim(),
           password: loginPassword,
@@ -214,7 +222,7 @@ function DashboardContent() {
     setCurrentUser(null);
     try {
       localStorage.removeItem("dammerz_current_user");
-      await fetch("/api/auth/logout", { method: "POST" });
+      await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
     } catch { }
     setActiveView("overview");
   };
@@ -1900,7 +1908,18 @@ function DashboardContent() {
   const totalTdsDeductedInr = (data.tdsRecords || []).reduce((acc, t) => acc + t.tdsAmount, 0);
   const cashAndBankBalanceInr = Math.max(1200000, 15000000 + totalSalesInr - totalPurchasesInr);
 
-  if (isLoaded && !currentUser) {
+  if (!isLoaded) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 antialiased">
+        <div className="flex flex-col items-center gap-3 text-slate-600">
+          <div className="w-8 h-8 border-2 border-slate-900 border-t-transparent rounded-full animate-spin" />
+          <p className="text-xs font-semibold tracking-wide uppercase">Loading Dammerz CRM...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!currentUser) {
     const availableUsers = data.users && data.users.length > 0 ? data.users : [defaultOwnerAccount];
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 antialiased">

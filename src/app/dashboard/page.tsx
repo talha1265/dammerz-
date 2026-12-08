@@ -1557,7 +1557,7 @@ function DashboardContent() {
     }));
     setPurchaseForm({ siteId: "", poNumber: "", vendorName: "", vendorGstin: "", itemsSummary: "", totalAmount: "", paymentStatus: "pending", deliveryStatus: "ordered" });
     setModalOpen("none");
-    triggerMotionConfirm("saved", "PURCHASE ORDER SAVED", `PO ${newPo.poNumber} saved & synced`);
+    triggerMotionConfirm("saved", "PURCHASE ORDER SAVED", `PO ${newPurchase.poNumber} saved & synced`);
   };
 
   const handleCreateStaff = (e: React.FormEvent) => {

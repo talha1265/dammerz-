@@ -146,6 +146,11 @@ function DashboardContent() {
             try {
               localStorage.setItem("dammerz_current_user", JSON.stringify(sessionJson.user));
             } catch { }
+          } else {
+            setCurrentUser(null);
+            try {
+              localStorage.removeItem("dammerz_current_user");
+            } catch { }
           }
         }
       } catch (e) {

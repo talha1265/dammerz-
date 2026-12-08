@@ -18,12 +18,22 @@ export async function POST(req: NextRequest) {
     }
 
     const dbState = await loadWorkspaceState(workspaceId);
-    const candidateUsers: UserAccount[] =
-      dbState?.users && dbState.users.length > 0
-        ? dbState.users
-        : fallbackUsers && fallbackUsers.length > 0
-        ? fallbackUsers
-        : [...sampleTemplateState.users, ...productTemplateState.users, defaultOwnerAccount];
+    const mergedUsersMap = new Map<string, UserAccount>();
+    const addUsers = (list?: UserAccount[]) => {
+      if (!list) return;
+      for (const u of list) {
+        const key = u.username.trim().toLowerCase();
+        if (!mergedUsersMap.has(key)) mergedUsersMap.set(key, u);
+      }
+    };
+    addUsers(dbState?.users);
+    addUsers(fallbackUsers);
+    if (mergedUsersMap.size === 0) {
+      addUsers([...sampleTemplateState.users, ...productTemplateState.users, defaultOwnerAccount]);
+    } else {
+      addUsers([defaultOwnerAccount]);
+    }
+    const candidateUsers = Array.from(mergedUsersMap.values());
 
     const matched = candidateUsers.find(
       (u) => u.username.toLowerCase() === username.trim().toLowerCase()
@@ -59,11 +69,15 @@ export async function POST(req: NextRequest) {
       createdAt: matched.createdAt,
     };
 
+    const isHttps =
+      req.nextUrl.protocol === "https:" ||
+      req.headers.get("x-forwarded-proto") === "https";
+
     const res = NextResponse.json({ success: true, user: safeUser });
     res.cookies.set(SESSION_COOKIE_NAME, token, {
       httpOnly: true,
       sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
+      secure: isHttps,
       path: "/",
       maxAge: 60 * 60 * 24 * 7,
     });

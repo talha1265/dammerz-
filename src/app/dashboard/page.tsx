@@ -119,8 +119,8 @@ function DashboardContent() {
 
         // Hydrate multi-device state from Neon PostgreSQL & verify HTTP-only session cookie
         const [dbRes, sessionRes] = await Promise.allSettled([
-          fetch("/api/crm/state?workspace=default"),
-          fetch("/api/auth/session"),
+          fetch("/api/crm/state?workspace=default", { cache: "no-store" }),
+          fetch("/api/auth/session", { cache: "no-store" }),
         ]);
 
         if (!cancelled && dbRes.status === "fulfilled" && dbRes.value.ok) {
@@ -145,11 +145,6 @@ function DashboardContent() {
             setCurrentUser(sessionJson.user);
             try {
               localStorage.setItem("dammerz_current_user", JSON.stringify(sessionJson.user));
-            } catch { }
-          } else {
-            setCurrentUser(null);
-            try {
-              localStorage.removeItem("dammerz_current_user");
             } catch { }
           }
         }
